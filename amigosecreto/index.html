@@ -58,6 +58,17 @@
   .encabezado { font-weight:700; font-size:.95rem; color:var(--muted); margin:0 0 4px; }
   .quitar { width:44px; height:44px; padding:0; border:0; background:none; color:var(--muted); font-size:1.5rem; line-height:1; }
   .quitar:hover { background:var(--soft); color:var(--rojo); }
+  .dos { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
+  .dos label { font-weight:400; margin:0 0 4px; color:var(--muted); font-size:.95rem; }
+  .palanca { display:flex; align-items:center; gap:12px; margin:14px 0 0; cursor:pointer; width:fit-content; }
+  .palanca input { appearance:none; -webkit-appearance:none; flex:none; width:54px; height:32px; margin:0; padding:0; border:0; border-radius:999px; background:var(--borde); position:relative; cursor:pointer; transition:background .15s; }
+  .palanca input::before { content:""; position:absolute; top:4px; left:4px; width:24px; height:24px; border-radius:50%; background:#fff; transition:transform .15s; }
+  .palanca input:checked { background:var(--navy); }
+  .palanca input:checked::before { transform:translateX(22px); background:var(--orange); }
+  .grilla-acciones { display:flex; flex-wrap:wrap; gap:10px; }
+  .grilla-acciones > button { padding-block:8px; min-height:50px; }
+  #estadoImportar { margin:12px 0 0; white-space:pre-line; }
+  #estadoImportar.mal { color:var(--rojo); font-weight:700; }
   .mas { display:inline-flex; align-items:center; gap:10px; padding:8px 20px 8px 9px; }
   .mas span { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--navy); color:#fff; font-size:1.45rem; line-height:1; }
 
@@ -144,6 +155,15 @@
     <label for="grupo">Nombre del grupo</label>
     <input id="grupo" maxlength="60" placeholder="Familia, oficina, amigos" autocomplete="off">
 
+    <fieldset>
+      <legend>Quién organiza</legend>
+      <div class="dos">
+        <div><label for="adminNombre">Nombre</label><input id="adminNombre" maxlength="50" autocomplete="name"></div>
+        <div><label for="adminTel">Nro. de celular</label><input id="adminTel" type="tel" autocomplete="tel-national" placeholder="11 2345 6789"></div>
+      </div>
+      <label class="palanca"><input id="adminParticipa" type="checkbox" role="switch" checked><span id="adminEstado"></span></label>
+    </fieldset>
+
     <label for="nota">Datos del regalo <span class="opcional">(límite $, observaciones, etc.) (opcional)</span></label>
     <textarea id="nota" maxlength="300" placeholder="Hasta $20.000. Nada de medias."></textarea>
 
@@ -157,10 +177,15 @@
 
     <fieldset>
       <legend>Participantes</legend>
-      <p class="suave">Celular con código de área, sin 0 ni 15. Para otro país, empezá con +. También podés pegar dos columnas de Excel.</p>
+      <p class="suave">Celular con código de área, sin 0 ni 15. Para otro país, empezá con +.</p>
       <div class="fila encabezado" aria-hidden="true"><span>Nombre</span><span>Nro. de celular</span></div>
       <div id="filas"></div>
-      <button id="mas" type="button" class="secundario mas"><span aria-hidden="true">+</span>Agregar participante</button>
+      <div class="grilla-acciones">
+        <button id="mas" type="button" class="secundario mas"><span aria-hidden="true">+</span>Agregar participante</button>
+        <button id="importar" type="button" class="secundario">Importar participantes</button>
+      </div>
+      <input id="archivo" type="file" accept=".xlsx,.csv" hidden>
+      <p class="suave" id="estadoImportar" role="status">Para importar, subí un Excel con dos columnas: Nombre y Nro. de celular.</p>
     </fieldset>
 
     <div id="error" class="error" role="alert"></div>
@@ -318,20 +343,138 @@ function pegarListado(e) { // permite pegar dos columnas de Excel sobre la grill
 }
 function leerParticipantes() {
   const personas = [], errores = [], vistos = new Set();
+  const leer = (n, t, quien) => {
+    const nombre = n.value.replace(/\s+/g, ' ').trim(), tel = normalizarTelefono(t.value);
+    n.setAttribute('aria-invalid', !nombre);
+    t.setAttribute('aria-invalid', !tel);
+    if (!nombre) errores.push(`${quien}: falta el nombre.`);
+    if (!tel) errores.push(`${nombre || quien}: ${t.value.trim() ? 'revisá' : 'falta'} el número de celular.`);
+    return { nombre, tel };
+  };
+
+  const admin = leer($('adminNombre'), $('adminTel'), 'Quien organiza');
+  const participa = $('adminParticipa').checked;
+  const esAdmin = p => p.nombre && p.tel && p.nombre.toLowerCase() === admin.nombre.toLowerCase() && p.tel === admin.tel;
+  if (participa) { personas.push({ ...admin, admin: true }); vistos.add(admin.nombre.toLowerCase()); }
+
   filas().forEach((f, i) => {
     const [n, t] = f.children;
-    const nombre = n.value.replace(/\s+/g, ' ').trim(), tel = normalizarTelefono(t.value), clave = nombre.toLowerCase();
-    const marcar = (campo, mal) => campo.setAttribute('aria-invalid', mal);
-    marcar(n, false); marcar(t, false);
-    if (!nombre && !t.value.trim()) return; // las filas vacías no cuentan
-    if (!nombre) { marcar(n, true); errores.push(`Participante ${i + 1}: falta el nombre.`); }
-    else if (vistos.has(clave)) { marcar(n, true); errores.push(`${nombre} está repetido. Agregá el apellido para distinguirlos.`); }
-    if (!tel) { marcar(t, true); errores.push(`${nombre || 'Participante ' + (i + 1)}: ${t.value.trim() ? 'revisá' : 'falta'} el número de celular.`); }
-    vistos.add(clave);
-    personas.push({ nombre, tel });
+    if (!n.value.trim() && !t.value.trim()) { // las filas vacías no cuentan
+      n.removeAttribute('aria-invalid'); t.removeAttribute('aria-invalid');
+      return;
+    }
+    const p = leer(n, t, `Participante ${i + 1}`);
+    if (esAdmin(p)) {
+      if (participa) return; // quien organiza también estaba en la lista: se cuenta una sola vez
+      n.setAttribute('aria-invalid', true);
+      errores.push(`${p.nombre} organiza y marcaste que no participa, pero está en la lista. Quitá la fila o activá la palanca.`);
+      return;
+    }
+    if (p.nombre && vistos.has(p.nombre.toLowerCase())) {
+      n.setAttribute('aria-invalid', true);
+      errores.push(`${p.nombre} está repetido. Agregá el apellido para distinguirlos.`);
+    }
+    vistos.add(p.nombre.toLowerCase());
+    personas.push(p);
   });
-  if (!errores.length && personas.length < MINIMO) errores.push(`Cargá al menos ${MINIMO} participantes.`);
-  return { personas, errores };
+  if (!errores.length && personas.length < MINIMO) errores.push(`Tienen que participar al menos ${MINIMO} personas.`);
+  return { personas, errores, admin: { ...admin, participa } };
+}
+
+/* ---------- Importar Excel: se lee en el navegador, el archivo no se sube a ningún lado ---------- */
+async function abrirZip(buffer) {
+  const v = new DataView(buffer), b = new Uint8Array(buffer), texto = new TextDecoder();
+  let fin = b.length - 22;
+  while (fin >= 0 && v.getUint32(fin, true) !== 0x06054b50) fin--;
+  if (fin < 0) throw new Error('zip');
+  const entradas = new Map();
+  let p = v.getUint32(fin + 16, true);
+  for (let i = v.getUint16(fin + 10, true); i > 0; i--) {
+    const largo = v.getUint16(p + 28, true);
+    entradas.set(texto.decode(b.subarray(p + 46, p + 46 + largo)), { metodo: v.getUint16(p + 10, true), tam: v.getUint32(p + 20, true), pos: v.getUint32(p + 42, true) });
+    p += 46 + largo + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  return async nombre => {
+    const e = entradas.get(nombre);
+    if (!e) return null;
+    const ini = e.pos + 30 + v.getUint16(e.pos + 26, true) + v.getUint16(e.pos + 28, true);
+    const datos = new Blob([b.subarray(ini, ini + e.tam)]);
+    const xml = e.metodo === 0 ? await datos.text() : await new Response(datos.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    return new DOMParser().parseFromString(xml, 'application/xml');
+  };
+}
+async function leerXlsx(buffer) { // primera hoja, como lista de filas
+  const abrir = await abrirZip(buffer);
+  const todos = (nodo, tag) => [...nodo.getElementsByTagNameNS('*', tag)];
+  const textoDe = nodo => todos(nodo, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
+  const libro = await abrir('xl/workbook.xml'), rels = await abrir('xl/_rels/workbook.xml.rels');
+  const hoja1 = todos(libro, 'sheet')[0];
+  const id = [...hoja1.attributes].find(a => a.localName === 'id' && a.name !== 'id').value;
+  const ruta = todos(rels, 'Relationship').find(r => r.getAttribute('Id') === id).getAttribute('Target');
+  const hoja = await abrir(ruta.startsWith('/') ? ruta.slice(1) : 'xl/' + ruta);
+  const cadenas = await abrir('xl/sharedStrings.xml');
+  const compartidas = cadenas ? todos(cadenas, 'si').map(textoDe) : [];
+  return todos(hoja, 'row').map(fila => {
+    const celdas = [];
+    todos(fila, 'c').forEach((c, i) => {
+      const letras = (c.getAttribute('r') || '').replace(/\d/g, '');
+      const col = letras ? [...letras].reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1 : i;
+      const tipo = c.getAttribute('t'), valor = todos(c, 'v')[0]?.textContent ?? '';
+      celdas[col] = tipo === 's' ? compartidas[+valor] : tipo === 'inlineStr' ? textoDe(c)
+        : (!tipo || tipo === 'n') && valor ? (Number.isInteger(+valor) ? (+valor).toFixed(0) : valor) : valor;
+    });
+    return Array.from(celdas, x => (x ?? '').trim());
+  });
+}
+function leerCsv(buffer) {
+  let texto;
+  try { texto = new TextDecoder('utf-8', { fatal: true }).decode(buffer); }
+  catch { texto = new TextDecoder('windows-1252').decode(buffer); }
+  const separador = [';', '\t', ','].find(s => texto.split('\n')[0].includes(s)) || ',';
+  return texto.split(/\r?\n/).map(l => l.split(separador).map(x => x.trim().replace(/^"(.*)"$/, '$1').trim()));
+}
+function elegirColumnas(tabla) { // por título si lo hay; si no, las dos primeras columnas con datos
+  const esTel = [/cel|tel|whats|m[oó]vil/i, /n[uú]mero|nro/i], esNombre = x => /nombre|participante/i.test(x);
+  for (let i = 0; i < Math.min(tabla.length, 15); i++) {
+    const n = tabla[i].findIndex(esNombre);
+    const t = esTel.map(re => tabla[i].findIndex((x, c) => c !== n && re.test(x))).find(c => c >= 0) ?? -1;
+    if (n >= 0 && t >= 0) return tabla.slice(i + 1).map(f => [f[n] || '', f[t] || '']);
+  }
+  const usadas = [...new Set(tabla.flatMap(f => f.flatMap((x, c) => x ? [c] : [])))].sort((a, b) => a - b);
+  return tabla.map(f => [f[usadas[0]] || '', f[usadas[1]] || '']);
+}
+async function importarArchivo(archivo) {
+  const avisar = (texto, mal) => { $('estadoImportar').textContent = texto; $('estadoImportar').classList.toggle('mal', !!mal); };
+  const extension = archivo.name.split('.').pop().toLowerCase();
+  if (!['xlsx', 'csv'].includes(extension)) return avisar('Ese formato no se puede leer. Abrilo en Excel y guardalo como Libro de Excel (.xlsx).', true);
+  if (archivo.size > 5e6) return avisar('El archivo es demasiado grande. Dejá solo las columnas Nombre y Nro. de celular.', true);
+  if (extension === 'xlsx' && typeof DecompressionStream === 'undefined') return avisar('Este navegador es muy viejo para leer Excel. Actualizalo o guardá la planilla como CSV.', true);
+  let lista;
+  try {
+    const buffer = await archivo.arrayBuffer();
+    lista = elegirColumnas(extension === 'csv' ? leerCsv(buffer) : await leerXlsx(buffer)).filter(([n, t]) => n || t);
+  } catch { return avisar('No se pudo leer el archivo. Revisá que sea un Excel (.xlsx) sin contraseña.', true); }
+  if (!lista.length) return avisar('El archivo no tiene participantes. Tiene que tener dos columnas: Nombre y Nro. de celular.', true);
+  if (lista.length > 200) return avisar('El archivo tiene más de 200 filas. Dejá solo los participantes del grupo.', true);
+
+  const clave = (n, t) => n.replace(/\s+/g, ' ').trim().toLowerCase() + '|' + (normalizarTelefono(t) || t.trim());
+  const cargados = new Set(filas().map(f => clave(f.children[0].value, f.children[1].value)));
+  let nuevos = 0, repetidos = 0, revisar = 0;
+  for (const [nombre, tel] of lista) {
+    if (cargados.has(clave(nombre, tel))) { repetidos++; continue; }
+    cargados.add(clave(nombre, tel));
+    const fila = filas().find(f => !f.children[0].value.trim() && !f.children[1].value.trim()) || agregarFila();
+    const [n, t] = fila.children;
+    n.value = nombre.slice(0, 50); t.value = tel;
+    n.setAttribute('aria-invalid', !nombre);
+    t.setAttribute('aria-invalid', !normalizarTelefono(tel));
+    if (!nombre || !normalizarTelefono(tel)) revisar++;
+    nuevos++;
+  }
+  const partes = [!nuevos ? 'No había participantes nuevos.' : nuevos === 1 ? 'Se importó 1 participante.' : `Se importaron ${nuevos} participantes.`];
+  if (repetidos) partes.push(repetidos === 1 ? '1 ya estaba cargado.' : `${repetidos} ya estaban cargados.`);
+  if (revisar) partes.push(revisar === 1 ? 'Hay 1 fila para corregir, marcada en rojo.' : `Hay ${revisar} filas para corregir, marcadas en rojo.`);
+  avisar(partes.join(' '), revisar);
 }
 
 /* ---------- Pantalla de quien organiza ---------- */
@@ -339,12 +482,13 @@ function guardar(s) { try { localStorage.setItem(CLAVE, JSON.stringify(s)); retu
 function recuperar() { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; } }
 
 function linkDe(s, i) {
-  const datos = { g: s.grupo, t: s.nota, f: s.fecha, l: s.lugar, n: s.personas.map(p => p.nombre), y: i, r: s.destino[i] };
+  const datos = { g: s.grupo, t: s.nota, f: s.fecha, l: s.lugar, o: s.admin?.nombre, n: s.personas.map(p => p.nombre), y: i, r: s.destino[i] };
   return location.href.split('#')[0] + '#' + codificar(datos);
 }
 function mensajeDe(s, i) {
   const deGrupo = s.grupo ? ` de ${s.grupo}` : '';
-  return `Hola ${s.personas[i].nombre}, ya está el sorteo del amigo secreto${deGrupo}. Girá la ruleta para ver quién te tocó:\n${linkDe(s, i)}\n\nEs tu link personal, no lo compartas.`;
+  const organiza = s.admin && !s.personas[i].admin ? ` Organiza ${s.admin.nombre}.` : '';
+  return `Hola ${s.personas[i].nombre}, ya está el sorteo del amigo secreto${deGrupo}.${organiza} Girá la ruleta para ver quién te tocó:\n${linkDe(s, i)}\n\nEs tu link personal, no lo compartas.`;
 }
 function mostrarEnvios(s) {
   $('carga').hidden = true;
@@ -363,7 +507,7 @@ function mostrarEnvios(s) {
     const datos = document.createElement('div');
     datos.className = 'persona';
     const nombre = document.createElement('b'), tel = document.createElement('span');
-    nombre.textContent = p.nombre;
+    nombre.textContent = p.nombre + (p.admin ? ' (organiza)' : '');
     datos.append(nombre, tel);
 
     const enviar = document.createElement('a');
@@ -400,6 +544,15 @@ function iniciarOrganizador() {
   for (let i = 0; i < MINIMO; i++) agregarFila();
   $('mas').onclick = () => agregarFila().children[0].focus();
   $('filas').addEventListener('paste', pegarListado);
+  $('importar').onclick = () => $('archivo').click();
+  $('archivo').onchange = async () => {
+    const archivo = $('archivo').files[0];
+    if (archivo) await importarArchivo(archivo);
+    $('archivo').value = ''; // permite volver a elegir el mismo archivo corregido
+  };
+  const pintarPalanca = () => $('adminEstado').textContent = $('adminParticipa').checked ? 'Sí, participa del sorteo' : 'No participa, solo organiza';
+  $('adminParticipa').onchange = pintarPalanca;
+  pintarPalanca();
 
   const pintarFecha = () => $('fechaLarga').textContent = fechaLarga($('fecha').value);
   const hoy = new Date();
@@ -429,13 +582,13 @@ function iniciarOrganizador() {
         $(id).setAttribute('aria-invalid', mal);
         return mal;
       }).map(([, texto]) => texto);
-    const { personas, errores: malos } = leerParticipantes();
+    const { personas, errores: malos, admin } = leerParticipantes();
     const errores = [...faltan, ...malos];
     $('error').textContent = errores.join('\n');
     if (errores.length) return;
     const s = {
       grupo: $('grupo').value.trim(), nota: $('nota').value.trim(), fecha: $('fecha').value, lugar: $('lugar').value.trim(),
-      personas, destino: sortear(personas.length)
+      admin, personas, destino: sortear(personas.length)
     };
     if (!guardar(s)) {
       $('error').textContent = 'El navegador no permite guardar el sorteo. Abrí la página en una ventana normal, no privada.';
@@ -456,7 +609,14 @@ function iniciarOrganizador() {
       pintarFecha();
       mostrarMapa();
       $('filas').replaceChildren();
-      s.personas.forEach(p => agregarFila(p.nombre, '+' + p.tel));
+      s.personas.filter(p => !p.admin).forEach(p => agregarFila(p.nombre, '+' + p.tel));
+      while (filas().length < MINIMO) agregarFila();
+      if (s.admin) {
+        $('adminNombre').value = s.admin.nombre;
+        $('adminTel').value = '+' + s.admin.tel;
+        $('adminParticipa').checked = s.admin.participa;
+        pintarPalanca();
+      }
     }
     $('envios').hidden = true;
     $('carga').hidden = false;
@@ -531,6 +691,7 @@ function iniciarParticipante(d) {
         fila.append(dt, dd);
         detalles.append(fila);
       };
+      dato('Organiza', d.o);
       dato('Regalo', d.t);
       dato('Día de entrega', fechaLarga(d.f));
       dato('Lugar de reunión', d.l, d.l && linkMapa(d.l));

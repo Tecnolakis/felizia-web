@@ -54,10 +54,9 @@
   .pie > div { max-width:760px; margin:0 auto; padding:30px 20px 36px; }
   .pie h2 { margin:0 0 6px; }
   .pie .acciones { margin-top:16px; }
+  .vista-link .pie h2, .vista-link .pie p, .vista-link .pie .secundario { display:none; }
+  .vista-link .pie .acciones { margin:0; justify-content:center; }
   .privacidad { margin:18px 0 0; font-size:.95rem; }
-  .propio { margin:26px 0 0; }
-  .vista-link .pie { order:3; margin-top:0; }
-  .vista-link .banner { order:2; margin-top:auto; } /* al participante primero le mostramos la ruleta */
 
   /* Formulario */
   label, legend { display:block; font-weight:700; margin:24px 0 6px; padding:0; }
@@ -80,6 +79,7 @@
   .quitar:hover { background:var(--soft); color:var(--rojo); }
   .dos { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
   .dos label { font-weight:400; margin:0 0 4px; color:var(--muted); font-size:.95rem; }
+  .ayudaAdmin { margin:8px 0 0; font-size:.95rem; }
   .palanca { display:flex; align-items:center; gap:12px; margin:14px 0 0; cursor:pointer; width:fit-content; }
   .palanca input { appearance:none; -webkit-appearance:none; flex:none; width:54px; height:32px; margin:0; padding:0; border:0; border-radius:999px; background:var(--borde); position:relative; cursor:pointer; transition:background .15s; }
   .palanca input::before { content:""; position:absolute; top:4px; left:4px; width:24px; height:24px; border-radius:50%; background:#fff; transition:transform .15s; }
@@ -194,6 +194,7 @@
         <div><label for="adminNombre">Nombre</label><input id="adminNombre" maxlength="50" autocomplete="name"></div>
         <div><label for="adminTel">Nro. de celular</label><input id="adminTel" type="tel" autocomplete="tel-national" placeholder="11 2345 6789"></div>
       </div>
+      <p class="suave ayudaAdmin">Los participantes van a ver este nombre y celular, por si necesitan contactarte.</p>
       <label class="palanca"><input id="adminParticipa" type="checkbox" role="switch" checked><span id="adminEstado"></span></label>
     </fieldset>
 
@@ -223,7 +224,7 @@
 
     <div id="error" class="error" role="alert"></div>
     <div class="acciones"><button type="submit" class="principal">Sortear</button></div>
-    <p class="suave privacidad"><b>Tus datos:</b> Felizia no guarda los nombres ni los celulares. El sorteo queda en este navegador, y los nombres del grupo viajan dentro de los links que mandás. La dirección se consulta en Google Maps para mostrar el mapa.</p>
+    <p class="suave privacidad"><b>Tus datos:</b> Felizia no guarda los nombres ni los celulares. El sorteo queda en este navegador, y los nombres del grupo, junto con el celular de quien organiza, viajan dentro de los links que mandás. La dirección se consulta en Google Maps para mostrar el mapa.</p>
   </form>
 
   <div id="envios" hidden>
@@ -241,7 +242,6 @@
   <div class="ruleta"><div class="puntero"></div><canvas id="rueda" width="880" height="880" role="img" aria-label="Ruleta con los nombres del grupo"></canvas></div>
   <button id="girar" type="button" class="principal">Girar la ruleta</button>
   <div id="resultado" aria-live="polite"></div>
-  <p class="propio"><a href="/amigosecreto/">Armá tu propio amigo secreto, gratis</a></p>
 </section>
 
 <section id="invalido" hidden>
@@ -543,7 +543,7 @@ function escribir(lista) { try { localStorage.setItem(CLAVE, JSON.stringify(list
 const guardar = s => escribir([s, ...sorteos().filter(x => x.id !== s.id)]);
 
 function linkDe(s, i) {
-  const datos = { g: s.grupo, t: s.nota, f: s.fecha, l: s.lugar, o: s.admin?.nombre, n: s.personas.map(p => p.nombre), y: i, r: s.destino[i] };
+  const datos = { g: s.grupo, t: s.nota, f: s.fecha, l: s.lugar, o: s.admin?.nombre, c: s.admin?.tel, n: s.personas.map(p => p.nombre), y: i, r: s.destino[i] };
   return location.href.split('#')[0] + '#' + codificar(datos);
 }
 function mensajeDe(s, i) {
@@ -751,6 +751,10 @@ function dibujarRueda(nombres) {
   });
   x.beginPath(); x.arc(0, 0, 46, 0, 2 * Math.PI); x.fillStyle = '#FBFBFA'; x.fill();
 }
+function telefonoLegible(tel) { // los de Argentina, como se marcan acá; el resto, con su código de país
+  const local = tel.match(/^549(\d{10})$/)?.[1];
+  return !local ? '+' + tel : local.startsWith('11') ? local.replace(/^(..)(....)/, '$1 $2-') : local;
+}
 function iniciarParticipante(d) {
   $('participante').hidden = false;
   document.body.classList.add('vista-link');
@@ -780,7 +784,7 @@ function iniciarParticipante(d) {
       nota.className = 'suave';
       nota.textContent = 'Guardá el secreto. Si volvés a abrir el link, sale siempre el mismo nombre.';
       const detalles = document.createElement('dl');
-      const dato = (titulo, valor, href) => {
+      const dato = (titulo, valor, href, textoLink) => {
         if (typeof valor !== 'string' || !valor) return;
         const fila = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
         dt.textContent = titulo;
@@ -788,16 +792,17 @@ function iniciarParticipante(d) {
         if (href) {
           const a = document.createElement('a');
           a.href = href; a.target = '_blank'; a.rel = 'noopener';
-          a.textContent = 'Ver en Google Maps';
+          a.textContent = textoLink;
           dd.append('\n', a);
         }
         fila.append(dt, dd);
         detalles.append(fila);
       };
-      dato('Organiza', d.o);
+      const tel = /^\d{8,15}$/.test(d.c) ? d.c : '';
+      dato('Organiza', d.o && d.o + (tel && '\n' + telefonoLegible(tel)), tel && 'https://wa.me/' + tel, 'Escribirle por WhatsApp');
       dato('Regalo', d.t);
       dato('Día de entrega', fechaLarga(d.f));
-      dato('Lugar de reunión', d.l, d.l && linkMapa(d.l));
+      dato('Lugar de reunión', d.l, d.l && linkMapa(d.l), 'Ver en Google Maps');
       $('resultado').append(texto, nombre);
       if (detalles.children.length) $('resultado').append(detalles);
       $('resultado').append(nota);

@@ -5,43 +5,103 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Amigo secreto</title>
+<title>Amigo secreto | Felizia</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --fondo:#f4f7f4; --tinta:#18322b; --suave:#5a6f68; --verde:#17594a; --rojo:#b8382f; --linea:#cfdbd5; --panel:#fff; }
+  :root { --navy:#1B3A6F; --navy-dark:#122A52; --orange:#FF7A50; --rojo:#B3371A; --bg:#FBFBFA; --soft:#F2F5FA; --muted:#5B6B85; --line:#E3E8F0; --borde:#8C9BB3; }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
-  body { margin:0; background:var(--fondo); color:var(--tinta); font:17px/1.5 system-ui,"Segoe UI",Roboto,sans-serif; }
-  main { max-width:720px; margin:0 auto; padding:32px 18px 64px; }
-  h1 { font-size:clamp(1.8rem,6vw,2.5rem); line-height:1.15; margin:0 0 8px; text-wrap:balance; }
-  h2 { font-size:1.25rem; margin:36px 0 6px; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--navy); font:17px/1.55 "Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; }
+  main { width:100%; max-width:760px; margin:0 auto; padding:40px 20px 64px; }
+  h1 { font-size:clamp(2rem,6vw,2.7rem); font-weight:800; letter-spacing:-.02em; line-height:1.12; margin:0 0 8px; text-wrap:balance; }
+  h2 { font-size:1.35rem; font-weight:800; letter-spacing:-.01em; margin:36px 0 6px; }
   p { margin:0 0 14px; }
-  .suave { color:var(--suave); }
-  label { display:block; font-weight:600; margin:20px 0 6px; }
-  input, textarea { width:100%; font:inherit; color:inherit; background:var(--panel); border:1px solid #93a8a0; border-radius:8px; padding:11px 12px; }
-  textarea { min-height:210px; resize:vertical; }
-  button, .boton { display:inline-block; font:inherit; font-weight:600; cursor:pointer; text-decoration:none; border:1px solid var(--verde); background:var(--verde); color:#fff; border-radius:8px; padding:10px 18px; }
-  button:hover, .boton:hover { filter:brightness(1.12); }
-  button:disabled { opacity:.55; cursor:default; }
-  .secundario { background:transparent; color:var(--verde); }
-  :focus-visible { outline:3px solid #d99a2b; outline-offset:2px; }
-  .acciones { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
-  .aviso { border:1px solid #d8b05f; background:#fff6e0; border-radius:8px; padding:12px 14px; margin:18px 0; }
-  .error { color:var(--rojo); white-space:pre-line; margin-top:14px; font-weight:600; }
-  #lista { list-style:none; margin:16px 0 0; padding:0; border-top:1px solid var(--linea); }
-  #lista li { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:12px 0; border-bottom:1px solid var(--linea); }
-  .persona { flex:1 1 190px; min-width:0; overflow-wrap:anywhere; }
-  .persona span { display:block; font-size:.9rem; color:var(--suave); font-variant-numeric:tabular-nums; }
-  #lista button, #lista .boton { padding:8px 13px; font-size:.95rem; }
+  a { color:inherit; }
+  .suave { color:var(--muted); }
 
+  /* Banner */
+  .banner { display:grid; grid-template-columns:minmax(210px,34%) 1fr; background:var(--navy); color:#fff; }
+  .banner a { display:grid; place-items:center; background:#fff; padding:22px; }
+  .banner img { display:block; width:min(100%,215px); height:auto; }
+  .banner > div { align-self:center; max-width:640px; padding:30px clamp(22px,5vw,60px); }
+  .banner strong { display:block; font-size:clamp(1.75rem,4.6vw,2.8rem); font-weight:800; letter-spacing:-.02em; line-height:1.12; margin-bottom:10px; text-wrap:balance; }
+  .banner p { margin:0; font-size:1.08rem; color:#DCE6F5; }
+  .vista-link .banner { order:2; margin-top:auto; } /* al participante primero le mostramos la ruleta */
+
+  /* Formulario */
+  label, legend { display:block; font-weight:700; margin:24px 0 6px; padding:0; }
+  .opcional { font-weight:400; color:var(--muted); }
+  input, textarea { width:100%; min-width:0; font:inherit; color:var(--navy-dark); background:#fff; border:1px solid var(--borde); border-radius:12px; padding:11px 14px; }
+  textarea { display:block; min-height:84px; resize:vertical; }
+  input[type=date] { max-width:230px; cursor:pointer; min-height:50px; }
+  ::placeholder { color:#6F7E96; opacity:1; }
+  input[aria-invalid=true] { border-color:var(--rojo); box-shadow:0 0 0 1px var(--rojo); }
+  .fecha { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+  .mapa { margin-top:12px; border:1px solid var(--line); border-radius:18px; overflow:hidden; background:var(--soft); }
+  #ayudaMapa { margin:8px 0 0; }
+  .mapa iframe { display:block; width:100%; height:300px; border:0; }
+  .mapa a { display:block; padding:11px 16px; font-weight:700; background:#fff; }
+  .mapa p { margin:0; padding:34px 20px; text-align:center; color:var(--muted); }
+  fieldset { border:0; margin:30px 0 0; padding:0; min-width:0; }
+  .fila { display:grid; grid-template-columns:1fr 1fr 44px; gap:10px; align-items:center; margin-bottom:10px; }
+  .encabezado { font-weight:700; font-size:.95rem; color:var(--muted); margin:0 0 4px; }
+  .quitar { width:44px; height:44px; padding:0; border:0; background:none; color:var(--muted); font-size:1.5rem; line-height:1; }
+  .quitar:hover { background:var(--soft); color:var(--rojo); }
+  .mas { display:inline-flex; align-items:center; gap:10px; padding:8px 20px 8px 9px; }
+  .mas span { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--navy); color:#fff; font-size:1.45rem; line-height:1; }
+
+  button, .boton { display:inline-block; font:inherit; font-weight:800; cursor:pointer; text-decoration:none; border:2px solid var(--navy); background:var(--navy); color:#fff; border-radius:999px; padding:10px 22px; }
+  button:hover, .boton:hover { background:var(--navy-dark); }
+  button:disabled { opacity:.6; cursor:default; }
+  .secundario { background:#fff; color:var(--navy); border-color:var(--line); }
+  .secundario:hover { background:var(--soft); border-color:var(--navy); }
+  .principal { background:var(--orange); border-color:var(--orange); color:var(--navy-dark); font-size:1.2rem; padding:13px 42px; }
+  .principal:hover { background:#FF9069; border-color:#FF9069; }
+  :focus-visible { outline:3px solid var(--orange); outline-offset:2px; }
+  .acciones { display:flex; flex-wrap:wrap; gap:10px; margin-top:26px; }
+  .aviso { background:#FFF0EA; color:var(--navy-dark); border-radius:12px; padding:12px 16px; margin:18px 0; }
+  .error { color:var(--rojo); white-space:pre-line; margin-top:18px; font-weight:700; }
+
+  #lista { list-style:none; margin:16px 0 0; padding:0; border-top:1px solid var(--line); }
+  #lista li { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:13px 0; border-bottom:1px solid var(--line); }
+  .persona { flex:1 1 190px; min-width:0; overflow-wrap:anywhere; }
+  .persona span { display:block; font-size:.92rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+  #lista button, #lista .boton { padding:7px 16px; font-size:.95rem; }
+
+  /* Participante */
   #participante { text-align:center; }
   .ruleta { position:relative; width:min(100%,440px); margin:26px auto 22px; }
   .ruleta canvas { display:block; width:100%; height:auto; border-radius:50%; }
-  .puntero { position:absolute; z-index:1; top:-9px; left:50%; transform:translateX(-50%); border:15px solid transparent; border-top:28px solid var(--tinta); border-bottom:0; }
-  #girar { font-size:1.15rem; padding:13px 38px; }
-  #resultado strong { display:block; font-size:clamp(2rem,9vw,3rem); line-height:1.15; color:var(--rojo); margin:2px 0 12px; overflow-wrap:anywhere; }
+  .puntero { position:absolute; z-index:1; top:-10px; left:50%; transform:translateX(-50%); border:16px solid transparent; border-top:30px solid var(--navy-dark); border-bottom:0; filter:drop-shadow(0 0 2px #fff); }
+  #resultado > strong { display:block; font-size:clamp(2.2rem,9vw,3.2rem); font-weight:800; letter-spacing:-.02em; line-height:1.15; color:var(--navy); margin:2px 0 14px; overflow-wrap:anywhere; }
+  #resultado dl { text-align:left; max-width:440px; margin:20px auto; border-top:1px solid var(--line); }
+  #resultado dl div { padding:11px 0; border-bottom:1px solid var(--line); }
+  dt { font-weight:700; } dd { margin:0; overflow-wrap:anywhere; white-space:pre-line; }
+
+  @media (max-width:620px) {
+    .banner { grid-template-columns:1fr; text-align:center; }
+    .banner a { padding:14px; } .banner img { width:128px; }
+    .banner > div { padding:22px 20px 26px; }
+    main { padding-top:30px; }
+    .fila { grid-template-columns:1fr 1fr 34px; gap:8px; }
+    .quitar { width:34px; } .fila input { padding-inline:11px; }
+  }
 </style>
 </head>
 <body>
+
+<aside class="banner" aria-label="Felizia">
+  <a href="https://www.felizia.com.ar/"><img src="logo-felizia.png" width="620" height="540" alt="Felizia"></a>
+  <div>
+    <strong>¡Les deseamos una feliz Navidad!</strong>
+    <p>Estamos felices de que uses esta herramienta gratuita de Felizia, una división del Grupo Tecnolakis.</p>
+  </div>
+</aside>
+
 <main>
 
 <section id="organizador" hidden>
@@ -49,16 +109,31 @@
   <p class="suave">Cargá el grupo, sorteá y mandale a cada uno su link. A nadie le toca su propio nombre y nadie se repite.</p>
   <div id="avisoLocal" class="aviso" hidden>Esta página está abierta en tu computadora. Los links solo van a funcionar en otros teléfonos si hacés el sorteo desde la página publicada en internet.</div>
 
-  <form id="carga">
+  <form id="carga" novalidate>
     <label for="grupo">Nombre del grupo</label>
     <input id="grupo" maxlength="60" placeholder="Familia, oficina, amigos" autocomplete="off">
-    <label for="nota">Dato para todos (opcional)</label>
-    <input id="nota" maxlength="140" placeholder="Regalo hasta $20.000, nos vemos el 24" autocomplete="off">
-    <label for="participantes">Participantes, uno por línea</label>
-    <textarea id="participantes" spellcheck="false" placeholder="Ana, 11 2345 6789&#10;Bruno, 351 234 5678&#10;Carla, +598 91 234 567"></textarea>
-    <p class="suave">Nombre y teléfono con código de área. También podés pegar dos columnas de Excel. Para números de otro país, empezá con +.</p>
+
+    <label for="nota">Datos del regalo <span class="opcional">(límite $, observaciones, etc.) (opcional)</span></label>
+    <textarea id="nota" maxlength="300" placeholder="Hasta $20.000. Nada de medias."></textarea>
+
+    <label for="fecha">Día de entrega de regalos</label>
+    <div class="fecha"><input id="fecha" type="date"><span id="fechaLarga" class="suave" aria-live="polite"></span></div>
+
+    <label for="lugar">Lugar de reunión</label>
+    <input id="lugar" maxlength="160" placeholder="Calle, número y ciudad" autocomplete="off">
+    <div class="mapa" id="mapa"><p>Escribí la dirección y acá vas a ver el mapa.</p></div>
+    <p id="ayudaMapa" class="suave" hidden>Fijate que el pin esté en el lugar correcto. Si no, completá la dirección con barrio, ciudad y provincia.</p>
+
+    <fieldset>
+      <legend>Participantes</legend>
+      <p class="suave">Celular con código de área, sin 0 ni 15. Para otro país, empezá con +. También podés pegar dos columnas de Excel.</p>
+      <div class="fila encabezado" aria-hidden="true"><span>Nombre</span><span>Nro. de celular</span></div>
+      <div id="filas"></div>
+      <button id="mas" type="button" class="secundario mas"><span aria-hidden="true">+</span>Agregar participante</button>
+    </fieldset>
+
     <div id="error" class="error" role="alert"></div>
-    <div class="acciones"><button type="submit">Sortear</button></div>
+    <div class="acciones"><button type="submit" class="principal">Sortear</button></div>
   </form>
 
   <div id="envios" hidden>
@@ -74,7 +149,7 @@
   <h1 id="saludo"></h1>
   <p id="intro" class="suave"></p>
   <div class="ruleta"><div class="puntero"></div><canvas id="rueda" width="880" height="880" role="img" aria-label="Ruleta con los nombres del grupo"></canvas></div>
-  <button id="girar" type="button">Girar la ruleta</button>
+  <button id="girar" type="button" class="principal">Girar la ruleta</button>
   <div id="resultado" aria-live="polite"></div>
 </section>
 
@@ -123,7 +198,35 @@ function sortear(cantidad) {
   return destino;
 }
 
-/* ---------- Lectura del listado ---------- */
+/* ---------- Fecha y mapa ---------- */
+function fechaLarga(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return '';
+  const f = new Date(iso + 'T12:00:00');
+  return isNaN(f) ? '' : f.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+const linkMapa = lugar => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(lugar);
+let lugarEnMapa = '', esperaMapa;
+function mostrarMapa() {
+  clearTimeout(esperaMapa);
+  const lugar = $('lugar').value.trim();
+  if (lugar === lugarEnMapa) return;
+  lugarEnMapa = lugar;
+  $('ayudaMapa').hidden = lugar.length < 4;
+  if (lugar.length < 4) {
+    const p = document.createElement('p');
+    p.textContent = 'Escribí la dirección y acá vas a ver el mapa.';
+    $('mapa').replaceChildren(p);
+    return;
+  }
+  const marco = document.createElement('iframe'), a = document.createElement('a');
+  marco.title = 'Mapa del lugar de reunión';
+  marco.src = 'https://maps.google.com/maps?hl=es&z=16&output=embed&q=' + encodeURIComponent(lugar);
+  a.href = linkMapa(lugar); a.target = '_blank'; a.rel = 'noopener';
+  a.textContent = 'Abrir en Google Maps';
+  $('mapa').replaceChildren(marco, a);
+}
+
+/* ---------- Participantes ---------- */
 function normalizarTelefono(texto) { // formato de wa.me; null si no se entiende
   let n = texto.replace(/\D/g, '');
   let internacional = texto.trim().startsWith('+');
@@ -140,20 +243,63 @@ function normalizarTelefono(texto) { // formato de wa.me; null si no se entiende
   }
   return /^(?!15)[123]\d{9}$/.test(n) ? '549' + n : null;
 }
-function leerListado(texto) {
-  const personas = [], errores = [], vistos = new Set();
-  texto.split(/\r?\n/).forEach((linea, i) => {
-    linea = linea.trim();
-    if (!linea) return;
-    const m = linea.match(/^(.+)[\t,;]\s*([^\t,;]+)$/) || linea.match(/^(.*?[^\d\s(+-])[\s:-]+([+(]?\d[\d\s().-]*)$/);
-    const nombre = m && m[1].replace(/[\s,;:]+$/, '').replace(/\s+/g, ' ').trim();
-    const tel = m && normalizarTelefono(m[2]);
-    if (!nombre) errores.push(`Línea ${i + 1}: falta el nombre o el teléfono (${linea})`);
-    else if (!tel) errores.push(`Línea ${i + 1}: revisá el teléfono de ${nombre}`);
-    else if (vistos.has(nombre.toLowerCase())) errores.push(`Línea ${i + 1}: ${nombre} está repetido. Agregá el apellido para distinguirlos`);
-    else { vistos.add(nombre.toLowerCase()); personas.push({ nombre, tel }); }
+const MINIMO = 3;
+const filas = () => [...$('filas').children];
+function agregarFila(nombre = '', tel = '') {
+  const fila = document.createElement('div');
+  fila.className = 'fila';
+  const n = document.createElement('input'), t = document.createElement('input'), x = document.createElement('button');
+  n.value = nombre; n.maxLength = 50; n.autocomplete = 'off'; n.placeholder = 'Ana';
+  t.value = tel; t.type = 'tel'; t.autocomplete = 'off'; t.placeholder = '11 2345 6789';
+  x.type = 'button'; x.className = 'quitar'; x.textContent = '×';
+  x.onclick = () => { fila.remove(); numerarFilas(); $('mas').focus(); };
+  fila.append(n, t, x);
+  $('filas').append(fila);
+  numerarFilas();
+  return fila;
+}
+function numerarFilas() {
+  filas().forEach((f, i, todas) => {
+    const [n, t, x] = f.children;
+    n.setAttribute('aria-label', `Nombre del participante ${i + 1}`);
+    t.setAttribute('aria-label', `Celular del participante ${i + 1}`);
+    x.setAttribute('aria-label', `Quitar participante ${i + 1}`);
+    x.hidden = todas.length <= MINIMO;
   });
-  if (!errores.length && personas.length < 3) errores.push('Cargá al menos 3 participantes.');
+}
+function partirLinea(linea) { // "Ana[tab]11..." o "Ana, 11..."
+  const m = linea.match(/^(.*?)[\t,;]\s*([+(]?\d[\d\s().-]*)$/) || linea.match(/^(.*?[^\d\s(+-])[\s:-]+([+(]?\d[\d\s().-]*)$/);
+  return m ? [m[1].trim(), m[2].trim()] : [linea.trim(), ''];
+}
+function pegarListado(e) { // permite pegar dos columnas de Excel sobre la grilla
+  const texto = e.clipboardData.getData('text').replace(/\s+$/, '');
+  if (!/[\t\n]/.test(texto)) return;
+  e.preventDefault();
+  let i = filas().indexOf(e.target.closest('.fila'));
+  const columna = [...e.target.closest('.fila').children].indexOf(e.target);
+  for (const linea of texto.split(/\r?\n/)) {
+    if (!linea.trim()) continue;
+    const fila = filas()[i++] || agregarFila();
+    const [nombre, tel] = columna === 1 && !linea.includes('\t') ? [null, linea.trim()] : partirLinea(linea);
+    if (nombre) fila.children[0].value = nombre;
+    if (tel) fila.children[1].value = tel;
+  }
+}
+function leerParticipantes() {
+  const personas = [], errores = [], vistos = new Set();
+  filas().forEach((f, i) => {
+    const [n, t] = f.children;
+    const nombre = n.value.replace(/\s+/g, ' ').trim(), tel = normalizarTelefono(t.value), clave = nombre.toLowerCase();
+    const marcar = (campo, mal) => campo.setAttribute('aria-invalid', mal);
+    marcar(n, false); marcar(t, false);
+    if (!nombre && !t.value.trim()) return; // las filas vacías no cuentan
+    if (!nombre) { marcar(n, true); errores.push(`Participante ${i + 1}: falta el nombre.`); }
+    else if (vistos.has(clave)) { marcar(n, true); errores.push(`${nombre} está repetido. Agregá el apellido para distinguirlos.`); }
+    if (!tel) { marcar(t, true); errores.push(`${nombre || 'Participante ' + (i + 1)}: ${t.value.trim() ? 'revisá' : 'falta'} el número de celular.`); }
+    vistos.add(clave);
+    personas.push({ nombre, tel });
+  });
+  if (!errores.length && personas.length < MINIMO) errores.push(`Cargá al menos ${MINIMO} participantes.`);
   return { personas, errores };
 }
 
@@ -162,7 +308,7 @@ function guardar(s) { try { localStorage.setItem(CLAVE, JSON.stringify(s)); retu
 function recuperar() { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; } }
 
 function linkDe(s, i) {
-  const datos = { g: s.grupo, t: s.nota, n: s.personas.map(p => p.nombre), y: i, r: s.destino[i] };
+  const datos = { g: s.grupo, t: s.nota, f: s.fecha, l: s.lugar, n: s.personas.map(p => p.nombre), y: i, r: s.destino[i] };
   return location.href.split('#')[0] + '#' + codificar(datos);
 }
 function mensajeDe(s, i) {
@@ -220,12 +366,46 @@ function iniciarOrganizador() {
   const previo = recuperar();
   if (previo) mostrarEnvios(previo);
 
+  for (let i = 0; i < MINIMO; i++) agregarFila();
+  $('mas').onclick = () => agregarFila().children[0].focus();
+  $('filas').addEventListener('paste', pegarListado);
+
+  const pintarFecha = () => $('fechaLarga').textContent = fechaLarga($('fecha').value);
+  const hoy = new Date();
+  $('fecha').min = [hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate()].map(x => String(x).padStart(2, '0')).join('-');
+  $('fecha').onchange = pintarFecha;
+  $('fecha').onclick = () => { try { $('fecha').showPicker(); } catch {} };
+
+  $('lugar').oninput = () => { clearTimeout(esperaMapa); esperaMapa = setTimeout(mostrarMapa, 1200); };
+  $('lugar').onchange = mostrarMapa;
+
+  // Enter avanza en la grilla, para no sortear sin querer
+  $('carga').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    if (e.target === $('lugar')) return mostrarMapa();
+    const fila = e.target.closest('.fila');
+    if (!fila) return;
+    if (e.target === fila.children[0]) fila.children[1].focus();
+    else (fila.nextElementSibling || agregarFila()).children[0].focus();
+  });
+
   $('carga').onsubmit = e => {
     e.preventDefault();
-    const { personas, errores } = leerListado($('participantes').value);
+    const faltan = [['grupo', 'Completá el nombre del grupo.'], ['fecha', 'Elegí el día de entrega de regalos.'], ['lugar', 'Completá el lugar de reunión.']]
+      .filter(([id]) => {
+        const mal = !$(id).value.trim() || (id === 'fecha' && $(id).value < $(id).min);
+        $(id).setAttribute('aria-invalid', mal);
+        return mal;
+      }).map(([, texto]) => texto);
+    const { personas, errores: malos } = leerParticipantes();
+    const errores = [...faltan, ...malos];
     $('error').textContent = errores.join('\n');
     if (errores.length) return;
-    const s = { grupo: $('grupo').value.trim(), nota: $('nota').value.trim(), personas, destino: sortear(personas.length) };
+    const s = {
+      grupo: $('grupo').value.trim(), nota: $('nota').value.trim(), fecha: $('fecha').value, lugar: $('lugar').value.trim(),
+      personas, destino: sortear(personas.length)
+    };
     if (!guardar(s)) {
       $('error').textContent = 'El navegador no permite guardar el sorteo. Abrí la página en una ventana normal, no privada.';
       return;
@@ -240,7 +420,12 @@ function iniciarOrganizador() {
     if (s) {
       $('grupo').value = s.grupo;
       $('nota').value = s.nota;
-      $('participantes').value = s.personas.map(p => `${p.nombre}, +${p.tel}`).join('\n');
+      $('fecha').value = s.fecha || '';
+      $('lugar').value = s.lugar || '';
+      pintarFecha();
+      mostrarMapa();
+      $('filas').replaceChildren();
+      s.personas.forEach(p => agregarFila(p.nombre, '+' + p.tel));
     }
     $('envios').hidden = true;
     $('carga').hidden = false;
@@ -250,8 +435,8 @@ function iniciarOrganizador() {
 /* ---------- Pantalla de cada participante ---------- */
 function dibujarRueda(nombres) {
   const c = $('rueda'), x = c.getContext('2d'), R = c.width / 2, paso = 2 * Math.PI / nombres.length;
-  const colores = ['#17594a', '#b8382f', '#e9b44c', '#2f7f93'];
-  const textos = ['#fff', '#fff', '#18322b', '#fff'];
+  const colores = ['#1B3A6F', '#FF7A50', '#DCE6F5', '#4A74B8'];
+  const textos = ['#fff', '#122A52', '#122A52', '#fff'];
   x.translate(R, R);
   nombres.forEach((nombre, i) => {
     let k = i % 4;
@@ -259,24 +444,27 @@ function dibujarRueda(nombres) {
     const desde = -Math.PI / 2 + i * paso;
     x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, desde, desde + paso); x.closePath();
     x.fillStyle = colores[k]; x.fill();
-    x.strokeStyle = '#f4f7f4'; x.lineWidth = 3; x.stroke();
+    x.strokeStyle = '#FBFBFA'; x.lineWidth = 3; x.stroke();
 
     x.save();
     x.rotate(desde + paso / 2);
-    x.font = `600 ${Math.max(15, Math.min(40, paso * R * .5))}px system-ui, sans-serif`;
+    x.font = `700 ${Math.max(15, Math.min(40, paso * R * .5))}px Nunito, system-ui, sans-serif`;
     x.fillStyle = textos[k]; x.textAlign = 'right'; x.textBaseline = 'middle';
     let t = nombre;
     while (t.length > 1 && x.measureText(t === nombre ? t : t + '…').width > R * .7) t = t.slice(0, -1);
     x.fillText(t === nombre ? t : t + '…', R - 26, 0);
     x.restore();
   });
-  x.beginPath(); x.arc(0, 0, 46, 0, 2 * Math.PI); x.fillStyle = '#f4f7f4'; x.fill();
+  x.beginPath(); x.arc(0, 0, 46, 0, 2 * Math.PI); x.fillStyle = '#FBFBFA'; x.fill();
 }
 function iniciarParticipante(d) {
   $('participante').hidden = false;
+  document.body.classList.add('vista-link');
   $('saludo').textContent = `Hola, ${d.n[d.y]}`;
   $('intro').textContent = `Girá la ruleta para descubrir a tu amigo secreto${d.g ? ' de ' + d.g : ''}.`;
-  dibujarRueda(d.n);
+  // Esperar la tipografía, pero no más de un segundo y medio
+  Promise.race([document.fonts.load('700 30px Nunito'), new Promise(r => setTimeout(r, 1500))])
+    .catch(() => {}).then(() => dibujarRueda(d.n));
 
   const paso = 360 / d.n.length;
   const lento = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -295,8 +483,29 @@ function iniciarParticipante(d) {
       texto.textContent = 'Te tocó';
       texto.style.margin = '0';
       nombre.textContent = d.n[d.r];
-      nota.textContent = [d.t, 'Guardá el secreto. Si volvés a abrir el link, sale siempre el mismo nombre.'].filter(Boolean).join(' · ');
-      $('resultado').append(texto, nombre, nota);
+      nota.className = 'suave';
+      nota.textContent = 'Guardá el secreto. Si volvés a abrir el link, sale siempre el mismo nombre.';
+      const detalles = document.createElement('dl');
+      const dato = (titulo, valor, href) => {
+        if (typeof valor !== 'string' || !valor) return;
+        const fila = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.textContent = titulo;
+        dd.textContent = valor;
+        if (href) {
+          const a = document.createElement('a');
+          a.href = href; a.target = '_blank'; a.rel = 'noopener';
+          a.textContent = 'Ver en Google Maps';
+          dd.append('\n', a);
+        }
+        fila.append(dt, dd);
+        detalles.append(fila);
+      };
+      dato('Regalo', d.t);
+      dato('Día de entrega', fechaLarga(d.f));
+      dato('Lugar de reunión', d.l, d.l && linkMapa(d.l));
+      $('resultado').append(texto, nombre);
+      if (detalles.children.length) $('resultado').append(detalles);
+      $('resultado').append(nota);
       $('girar').hidden = true;
       $('resultado').scrollIntoView({ block: 'nearest', behavior: lento ? 'smooth' : 'auto' });
     }, ms + 150);

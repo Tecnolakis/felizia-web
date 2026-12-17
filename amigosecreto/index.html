@@ -56,6 +56,8 @@
   .pie .acciones { margin-top:16px; }
   .vista-link .pie h2, .vista-link .pie p { display:none; }
   .vista-link .pie .acciones { margin:0; justify-content:center; }
+  .permiso { display:flex; align-items:flex-start; gap:12px; font-weight:400; margin:26px 0 0; cursor:pointer; }
+  .permiso input { flex:none; width:22px; height:22px; margin:2px 0 0; accent-color:var(--navy); cursor:pointer; }
   .privacidad { margin:18px 0 0; font-size:.95rem; }
 
   /* Formulario */
@@ -222,9 +224,11 @@
       <p class="suave" id="estadoImportar" role="status">Para importar, subí un Excel con dos columnas: Nombre y Nro. de celular.</p>
     </fieldset>
 
+    <label class="permiso"><input id="permiso" type="checkbox"><span>Acepto que Felizia guarde mi nombre y mi celular, solo para saber quién usa la herramienta. <span class="opcional">(opcional)</span></span></label>
+
     <div id="error" class="error" role="alert"></div>
     <div class="acciones"><button type="submit" class="principal">Sortear</button></div>
-    <p class="suave privacidad"><b>Tus datos:</b> Felizia no guarda los nombres ni los celulares. El sorteo queda en este navegador, y los nombres del grupo, junto con el celular de quien organiza, viajan dentro de los links que mandás. La dirección se consulta en Google Maps para mostrar el mapa.</p>
+    <p class="suave privacidad"><b>Tus datos:</b> Felizia no guarda los nombres ni los celulares de los participantes. Los de quien organiza, solo si marca la casilla, y no se usan para ningún otro fin; para borrarlos, escribí a <a href="mailto:prago@felizia.com.ar">prago@felizia.com.ar</a>. De cada sorteo se registra, sin nombres, la fecha y la cantidad de participantes. El sorteo queda en este navegador, y los nombres del grupo, junto con el celular de quien organiza, viajan dentro de los links que mandás. La dirección se consulta en Google Maps para mostrar el mapa.</p>
   </form>
 
   <div id="envios" hidden>
@@ -262,6 +266,7 @@
 </footer>
 <script>
 const $ = id => document.getElementById(id);
+const REGISTRO = 'https://script.google.com/macros/s/AKfycbz98sdT9J-qsWj4OTVJnn6ovogBB44i4IzZSbPcm0bM7GKVmxAsLZHnTqfjBXMGZvw/exec'; // dirección de la planilla de Felizia (Apps Script)
 const CLAVE = 'amigo-secreto-sorteos', CLAVE_VIEJA = 'amigo-secreto'; // la vieja guardaba un solo sorteo
 
 /* ---------- Link personal: los datos van después del #, que nunca se envía al servidor ---------- */
@@ -524,6 +529,13 @@ async function importarArchivo(archivo) {
 }
 
 /* ---------- Pantalla de quien organiza ---------- */
+// Cuenta el sorteo. El nombre y el celular de quien organiza van solo si dio permiso; los de los participantes, nunca.
+function registrar(s, corregido, permiso) {
+  if (!REGISTRO) return;
+  const datos = { tipo: corregido ? 'corregido' : 'nuevo', participantes: s.personas.length };
+  if (permiso) { datos.nombre = s.admin.nombre; datos.celular = s.admin.tel; }
+  fetch(REGISTRO, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify(datos) }).catch(() => {}); // si falla, el sorteo sigue igual
+}
 const nuevoId = () => Date.now().toString(36) + azar(2 ** 32).toString(36);
 function sorteos() { // del más nuevo al más viejo
   let lista = [];
@@ -588,6 +600,7 @@ function mostrarSorteos() {
 function abrirFormulario(s) {
   const seguirBorrador = !s && borrador;
   editando = s;
+  $('permiso').checked = false; // el permiso se pide cada vez
   if (!seguirBorrador) {
     const admin = s ? s.admin : sorteos().find(x => x.admin)?.admin; // quien organiza suele ser la misma persona
     $('grupo').value = s?.grupo || '';
@@ -712,6 +725,8 @@ function iniciarOrganizador() {
       $('error').textContent = 'El navegador no permite guardar el sorteo. Abrí la página en una ventana normal, no privada.';
       return;
     }
+    registrar(s, !!editando, $('permiso').checked);
+    $('permiso').checked = false;
     borrador = false;
     mostrarEnvios(s);
     $('tituloEnvios').focus();

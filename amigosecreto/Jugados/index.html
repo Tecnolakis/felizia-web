@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Sorteos jugados | Felizia</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#1B3A6F; --navy-dark:#122A52; --orange:#FF7A50; --rojo:#B3371A; --bg:#FBFBFA; --muted:#5B6B85; --line:#E3E8F0; --borde:#8C9BB3; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--navy); font:17px/1.5 "Nunito",system-ui,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:28px 20px 64px; }
+  .logo { display:block; width:96px; height:auto; margin-bottom:22px; }
+  h1 { font-size:clamp(1.8rem,6vw,2.4rem); font-weight:800; letter-spacing:-.02em; line-height:1.15; margin:0 0 18px; }
+  label { display:block; font-weight:700; margin-bottom:6px; }
+  form div { display:flex; flex-wrap:wrap; gap:10px; }
+  input { flex:1 1 220px; max-width:340px; font:inherit; color:var(--navy-dark); background:#fff; border:1px solid var(--borde); border-radius:12px; padding:11px 14px; }
+  button { font:inherit; font-weight:800; cursor:pointer; border:2px solid var(--navy); background:var(--navy); color:#fff; border-radius:999px; padding:10px 24px; }
+  button:hover { background:var(--navy-dark); } button:disabled { opacity:.6; cursor:default; }
+  :focus-visible { outline:3px solid var(--orange); outline-offset:2px; }
+  #mensaje { margin:14px 0 0; color:var(--rojo); font-weight:700; }
+  dl { display:flex; flex-wrap:wrap; gap:8px 44px; margin:0 0 24px; }
+  dt { color:var(--muted); } dd { margin:0; font-size:2.1rem; font-weight:800; line-height:1.1; }
+  .tabla { overflow-x:auto; margin-top:24px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:10px 14px 10px 0; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--muted); font-size:.95rem; } td.nombre { white-space:normal; overflow-wrap:anywhere; min-width:120px; }
+  .vacio { color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <a href="/amigosecreto/"><img class="logo" src="../logo-felizia.png" width="620" height="540" alt="Felizia"></a>
+  <h1>Sorteos jugados</h1>
+  <form id="entrar">
+    <label for="clave">Clave</label>
+    <div><input id="clave" type="password" autocomplete="current-password" required><button id="ver">Ver sorteos</button></div>
+    <p id="mensaje" role="alert"></p>
+  </form>
+  <section id="datos" hidden>
+    <dl>
+      <div><dt>Sorteos</dt><dd id="sorteos"></dd></div>
+      <div><dt>Participantes</dt><dd id="participantes"></dd></div>
+      <div><dt>Dejaron sus datos</dt><dd id="contactos"></dd></div>
+    </dl>
+    <button id="actualizar" type="button">Actualizar</button>
+    <div class="tabla"><table>
+      <thead><tr><th>Fecha</th><th>Sorteo</th><th>Participantes</th><th>Organiza</th><th>Celular</th></tr></thead>
+      <tbody id="filas"></tbody>
+    </table></div>
+  </section>
+</main>
+<script>
+const REGISTRO = 'https://script.google.com/macros/s/AKfycbz98sdT9J-qsWj4OTVJnn6ovogBB44i4IzZSbPcm0bM7GKVmxAsLZHnTqfjBXMGZvw/exec'; // la misma dirección que usa /amigosecreto/
+const $ = id => document.getElementById(id);
+let clave = ''; // queda solo en memoria: al cerrar la página hay que volver a ingresarla
+
+function celda(texto, clase) {
+  const td = document.createElement('td');
+  td.textContent = texto;
+  if (clase) td.className = clase;
+  return td;
+}
+async function cargar() {
+  $('mensaje').textContent = '';
+  $('ver').disabled = $('actualizar').disabled = true;
+  try {
+    if (!REGISTRO) throw new Error('El registro todavía no está conectado.');
+    let r;
+    try { r = await (await fetch(REGISTRO, { method: 'POST', body: JSON.stringify({ clave }) })).json(); }
+    catch { throw new Error('No se pudo leer el registro. Probá de nuevo en un rato.'); }
+    if (!r.ok) throw new Error(r.error || 'La clave no es correcta.');
+    for (const x of ['sorteos', 'participantes', 'contactos']) $(x).textContent = r[x].toLocaleString('es-AR');
+    $('filas').replaceChildren(...r.filas.map(f => {
+      const tr = document.createElement('tr');
+      tr.append(
+        celda(new Date(f.fecha).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })),
+        celda(f.tipo === 'nuevo' ? 'Nuevo' : 'Corregido'), celda(f.participantes),
+        celda(f.nombre || 'Sin permiso', f.nombre ? 'nombre' : 'vacio'), celda(f.celular && '+' + f.celular));
+      return tr;
+    }));
+    $('entrar').hidden = true;
+    $('datos').hidden = false;
+  } catch (error) {
+    clave = '';
+    $('datos').hidden = true;
+    $('entrar').hidden = false;
+    $('mensaje').textContent = error.message;
+  } finally { $('ver').disabled = $('actualizar').disabled = false; }
+}
+$('entrar').onsubmit = e => { e.preventDefault(); clave = $('clave').value; $('clave').value = ''; cargar(); };
+$('actualizar').onclick = cargar;
+</script>
+</body>
+</html>

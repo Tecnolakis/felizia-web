@@ -84,11 +84,13 @@
   .aviso { background:#FFF0EA; color:var(--navy-dark); border-radius:12px; padding:12px 16px; margin:18px 0; }
   .error { color:var(--rojo); white-space:pre-line; margin-top:18px; font-weight:700; }
 
-  #lista { list-style:none; margin:16px 0 0; padding:0; border-top:1px solid var(--line); }
-  #lista li { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:13px 0; border-bottom:1px solid var(--line); }
+  .volver { border:0; background:none; color:var(--navy); padding:6px 0; margin:14px 0 0; text-decoration:underline; text-underline-offset:3px; }
+  .volver:hover { background:none; color:var(--navy-dark); }
+  #lista, #listaSorteos { list-style:none; margin:16px 0 0; padding:0; border-top:1px solid var(--line); }
+  #lista li, #listaSorteos li { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:13px 0; border-bottom:1px solid var(--line); }
   .persona { flex:1 1 190px; min-width:0; overflow-wrap:anywhere; }
   .persona span { display:block; font-size:.92rem; color:var(--muted); font-variant-numeric:tabular-nums; }
-  #lista button, #lista .boton { padding:7px 16px; font-size:.95rem; }
+  #listaSorteos button, #lista button, #lista .boton { padding:7px 16px; font-size:.95rem; }
 
   /* Participante */
   #participante { text-align:center; }
@@ -107,6 +109,7 @@
     .saludo p { font-size:.95rem; }
     .arbol { height:106px; justify-self:end; margin-right:8px; }
     main { padding-top:30px; }
+    #listaSorteos .persona { flex-basis:100%; }
     .fila { grid-template-columns:1fr 1fr 34px; gap:8px; }
     .quitar { width:34px; } .fila input { padding-inline:11px; }
   }
@@ -151,7 +154,17 @@
   <p class="suave">Cargá el grupo, sorteá y mandale a cada uno su link. A nadie le toca su propio nombre y nadie se repite.</p>
   <div id="avisoLocal" class="aviso" hidden>Esta página está abierta en tu computadora. Los links solo van a funcionar en otros teléfonos si hacés el sorteo desde la página publicada en internet.</div>
 
-  <form id="carga" novalidate>
+  <div id="misSorteos" hidden>
+    <h2 id="tituloSorteos" tabindex="-1">Mis sorteos</h2>
+    <p class="suave">Quedan guardados solo en este navegador.</p>
+    <ul id="listaSorteos"></ul>
+    <div class="acciones"><button id="nuevo" type="button" class="secundario mas"><span aria-hidden="true">+</span>Nuevo sorteo</button></div>
+  </div>
+
+  <button type="button" class="volver" id="volver" hidden>Volver a mis sorteos</button>
+
+  <form id="carga" novalidate hidden>
+    <p id="avisoEdicion" class="aviso" hidden>Al sortear de nuevo cambian las parejas. Los links que ya enviaste van a seguir mostrando el resultado anterior, así que vas a tener que mandarlos todos otra vez.</p>
     <label for="grupo">Nombre del grupo</label>
     <input id="grupo" maxlength="60" placeholder="Familia, oficina, amigos" autocomplete="off">
 
@@ -197,7 +210,7 @@
     <p class="suave">El botón abre WhatsApp con el mensaje escrito; solo falta tocar enviar. No abras los links: cada uno muestra a quién le tocó esa persona.</p>
     <p id="repetidos" class="aviso" hidden></p>
     <ul id="lista"></ul>
-    <div class="acciones"><button id="borrar" type="button" class="secundario">Borrar y hacer otro sorteo</button></div>
+    <div class="acciones"><button id="corregir" type="button" class="secundario">Corregir y volver a sortear</button></div>
   </div>
 </section>
 
@@ -217,7 +230,7 @@
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const CLAVE = 'amigo-secreto';
+const CLAVE = 'amigo-secreto-sorteos', CLAVE_VIEJA = 'amigo-secreto'; // la vieja guardaba un solo sorteo
 
 /* ---------- Link personal: los datos van después del #, que nunca se envía al servidor ---------- */
 function codificar(datos) {
@@ -300,6 +313,7 @@ function normalizarTelefono(texto) { // formato de wa.me; null si no se entiende
   return /^(?!15)[123]\d{9}$/.test(n) ? '549' + n : null;
 }
 const MINIMO = 3;
+const AYUDA_IMPORTAR = 'Para importar, subí un Excel con dos columnas: Nombre y Nro. de celular.';
 const filas = () => [...$('filas').children];
 function agregarFila(nombre = '', tel = '') {
   const fila = document.createElement('div');
@@ -478,8 +492,22 @@ async function importarArchivo(archivo) {
 }
 
 /* ---------- Pantalla de quien organiza ---------- */
-function guardar(s) { try { localStorage.setItem(CLAVE, JSON.stringify(s)); return true; } catch { return false; } }
-function recuperar() { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; } }
+const nuevoId = () => Date.now().toString(36) + azar(2 ** 32).toString(36);
+function sorteos() { // del más nuevo al más viejo
+  let lista = [];
+  try {
+    lista = JSON.parse(localStorage.getItem(CLAVE)) || [];
+    const viejo = JSON.parse(localStorage.getItem(CLAVE_VIEJA));
+    if (viejo?.personas) {
+      lista.push({ id: nuevoId(), ...viejo });
+      localStorage.setItem(CLAVE, JSON.stringify(lista));
+      localStorage.removeItem(CLAVE_VIEJA);
+    }
+  } catch {}
+  return lista.sort((a, b) => (b.creado || 0) - (a.creado || 0));
+}
+function escribir(lista) { try { localStorage.setItem(CLAVE, JSON.stringify(lista)); return true; } catch { return false; } }
+const guardar = s => escribir([s, ...sorteos().filter(x => x.id !== s.id)]);
 
 function linkDe(s, i) {
   const datos = { g: s.grupo, t: s.nota, f: s.fecha, l: s.lugar, o: s.admin?.nombre, n: s.personas.map(p => p.nombre), y: i, r: s.destino[i] };
@@ -490,9 +518,71 @@ function mensajeDe(s, i) {
   const organiza = s.admin && !s.personas[i].admin ? ` Organiza ${s.admin.nombre}.` : '';
   return `Hola ${s.personas[i].nombre}, ya está el sorteo del amigo secreto${deGrupo}.${organiza} Girá la ruleta para ver quién te tocó:\n${linkDe(s, i)}\n\nEs tu link personal, no lo compartas.`;
 }
+let actual = null;      // sorteo abierto en la pantalla de envíos
+let editando = null;    // sorteo que se está corrigiendo; null si es uno nuevo
+let borrador = false;   // hay un sorteo nuevo a medio cargar
+function mostrarPantalla(id) {
+  for (const x of ['misSorteos', 'carga', 'envios']) $(x).hidden = x !== id;
+  $('volver').hidden = id === 'misSorteos' || !sorteos().length;
+  scrollTo(0, 0);
+}
+function mostrarSorteos() {
+  const lista = sorteos();
+  if (!lista.length) return abrirFormulario(null);
+  mostrarPantalla('misSorteos');
+  $('listaSorteos').replaceChildren(...lista.map(s => {
+    const li = document.createElement('li'), datos = document.createElement('div'), nombre = document.createElement('b'), detalle = document.createElement('span');
+    datos.className = 'persona';
+    nombre.textContent = s.grupo || 'Sin nombre';
+    const abiertos = s.personas.filter(p => p.abierto).length;
+    detalle.textContent = [fechaLarga(s.fecha), `${s.personas.length} participantes`, `${abiertos} de ${s.personas.length} mensajes abiertos`].filter(Boolean).join(' · ');
+    datos.append(nombre, detalle);
+    const abrir = document.createElement('button'), borrar = document.createElement('button');
+    abrir.type = borrar.type = 'button';
+    borrar.className = 'secundario';
+    abrir.textContent = 'Abrir'; borrar.textContent = 'Borrar';
+    abrir.setAttribute('aria-label', 'Abrir ' + nombre.textContent);
+    borrar.setAttribute('aria-label', 'Borrar ' + nombre.textContent);
+    abrir.onclick = () => { mostrarEnvios(s); $('tituloEnvios').focus(); };
+    borrar.onclick = () => {
+      if (!confirm(`Se borra el sorteo "${nombre.textContent}". Los links ya enviados siguen funcionando, pero no vas a poder reenviarlos. ¿Continuar?`)) return;
+      escribir(sorteos().filter(x => x.id !== s.id));
+      mostrarSorteos();
+    };
+    li.append(datos, abrir, borrar);
+    return li;
+  }));
+}
+function abrirFormulario(s) {
+  const seguirBorrador = !s && borrador;
+  editando = s;
+  if (!seguirBorrador) {
+    const admin = s ? s.admin : sorteos().find(x => x.admin)?.admin; // quien organiza suele ser la misma persona
+    $('grupo').value = s?.grupo || '';
+    $('nota').value = s?.nota || '';
+    $('fecha').value = s?.fecha || '';
+    $('lugar').value = s?.lugar || '';
+    $('adminNombre').value = admin?.nombre || '';
+    $('adminTel').value = admin ? '+' + admin.tel : '';
+    $('adminParticipa').checked = s?.admin ? s.admin.participa : true;
+    $('filas').replaceChildren();
+    s?.personas.filter(p => !p.admin).forEach(p => agregarFila(p.nombre, '+' + p.tel));
+    while (filas().length < MINIMO) agregarFila();
+    $('error').textContent = '';
+    $('carga').querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
+    $('estadoImportar').textContent = AYUDA_IMPORTAR;
+    $('estadoImportar').classList.remove('mal');
+    $('fecha').dispatchEvent(new Event('change'));
+    $('adminParticipa').dispatchEvent(new Event('change'));
+    mostrarMapa();
+    borrador = false;
+  }
+  $('avisoEdicion').hidden = !s;
+  mostrarPantalla('carga');
+}
 function mostrarEnvios(s) {
-  $('carga').hidden = true;
-  $('envios').hidden = false;
+  actual = s;
+  mostrarPantalla('envios');
   const contar = () => $('tituloEnvios').textContent =
     `${s.grupo ? s.grupo + ': ' : ''}${s.personas.filter(p => p.abierto).length} de ${s.personas.length} mensajes abiertos`;
   contar();
@@ -500,7 +590,7 @@ function mostrarEnvios(s) {
   const tels = s.personas.map(p => p.tel);
   const comparten = s.personas.filter(p => tels.filter(t => t === p.tel).length > 1).map(p => p.nombre);
   $('repetidos').hidden = !comparten.length;
-  $('repetidos').textContent = `Comparten el mismo teléfono: ${comparten.join(', ')}. Si es un error, borrá el sorteo y corregilo.`;
+  $('repetidos').textContent = `Comparten el mismo teléfono: ${comparten.join(', ')}. Si es un error, corregilo y volvé a sortear.`;
 
   $('lista').replaceChildren(...s.personas.map((p, i) => {
     const li = document.createElement('li');
@@ -538,10 +628,6 @@ function mostrarEnvios(s) {
 function iniciarOrganizador() {
   $('organizador').hidden = false;
   $('avisoLocal').hidden = !(location.protocol === 'file:' || /^(localhost|127\.|\[::1\])/.test(location.hostname));
-  const previo = recuperar();
-  if (previo) mostrarEnvios(previo);
-
-  for (let i = 0; i < MINIMO; i++) agregarFila();
   $('mas').onclick = () => agregarFila().children[0].focus();
   $('filas').addEventListener('paste', pegarListado);
   $('importar').onclick = () => $('archivo').click();
@@ -552,7 +638,6 @@ function iniciarOrganizador() {
   };
   const pintarPalanca = () => $('adminEstado').textContent = $('adminParticipa').checked ? 'Sí, participa del sorteo' : 'No participa, solo organiza';
   $('adminParticipa').onchange = pintarPalanca;
-  pintarPalanca();
 
   const pintarFecha = () => $('fechaLarga').textContent = fechaLarga($('fecha').value);
   const hoy = new Date();
@@ -587,6 +672,7 @@ function iniciarOrganizador() {
     $('error').textContent = errores.join('\n');
     if (errores.length) return;
     const s = {
+      id: editando?.id || nuevoId(), creado: Date.now(),
       grupo: $('grupo').value.trim(), nota: $('nota').value.trim(), fecha: $('fecha').value, lugar: $('lugar').value.trim(),
       admin, personas, destino: sortear(personas.length)
     };
@@ -594,33 +680,17 @@ function iniciarOrganizador() {
       $('error').textContent = 'El navegador no permite guardar el sorteo. Abrí la página en una ventana normal, no privada.';
       return;
     }
+    borrador = false;
     mostrarEnvios(s);
     $('tituloEnvios').focus();
   };
-  $('borrar').onclick = () => {
-    if (!confirm('Se borra este sorteo. Los links ya enviados siguen mostrando el resultado anterior, así que vas a tener que mandarlos todos de nuevo. ¿Continuar?')) return;
-    const s = recuperar();
-    localStorage.removeItem(CLAVE);
-    if (s) {
-      $('grupo').value = s.grupo;
-      $('nota').value = s.nota;
-      $('fecha').value = s.fecha || '';
-      $('lugar').value = s.lugar || '';
-      pintarFecha();
-      mostrarMapa();
-      $('filas').replaceChildren();
-      s.personas.filter(p => !p.admin).forEach(p => agregarFila(p.nombre, '+' + p.tel));
-      while (filas().length < MINIMO) agregarFila();
-      if (s.admin) {
-        $('adminNombre').value = s.admin.nombre;
-        $('adminTel').value = '+' + s.admin.tel;
-        $('adminParticipa').checked = s.admin.participa;
-        pintarPalanca();
-      }
-    }
-    $('envios').hidden = true;
-    $('carga').hidden = false;
-  };
+  $('carga').addEventListener('input', () => { if (!editando) borrador = true; });
+  $('nuevo').onclick = () => { abrirFormulario(null); $('grupo').focus(); };
+  $('corregir').onclick = () => { borrador = false; abrirFormulario(actual); };
+  $('volver').onclick = () => { mostrarSorteos(); $('tituloSorteos').focus(); };
+  addEventListener('storage', () => { if (!$('misSorteos').hidden) mostrarSorteos(); }); // cambios desde otra pestaña
+
+  mostrarSorteos();
 }
 
 /* ---------- Pantalla de cada participante ---------- */

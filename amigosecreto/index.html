@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Amigo secreto</title>
+<style>
+  :root { --fondo:#f4f7f4; --tinta:#18322b; --suave:#5a6f68; --verde:#17594a; --rojo:#b8382f; --linea:#cfdbd5; --panel:#fff; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--fondo); color:var(--tinta); font:17px/1.5 system-ui,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:32px 18px 64px; }
+  h1 { font-size:clamp(1.8rem,6vw,2.5rem); line-height:1.15; margin:0 0 8px; text-wrap:balance; }
+  h2 { font-size:1.25rem; margin:36px 0 6px; }
+  p { margin:0 0 14px; }
+  .suave { color:var(--suave); }
+  label { display:block; font-weight:600; margin:20px 0 6px; }
+  input, textarea { width:100%; font:inherit; color:inherit; background:var(--panel); border:1px solid #93a8a0; border-radius:8px; padding:11px 12px; }
+  textarea { min-height:210px; resize:vertical; }
+  button, .boton { display:inline-block; font:inherit; font-weight:600; cursor:pointer; text-decoration:none; border:1px solid var(--verde); background:var(--verde); color:#fff; border-radius:8px; padding:10px 18px; }
+  button:hover, .boton:hover { filter:brightness(1.12); }
+  button:disabled { opacity:.55; cursor:default; }
+  .secundario { background:transparent; color:var(--verde); }
+  :focus-visible { outline:3px solid #d99a2b; outline-offset:2px; }
+  .acciones { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+  .aviso { border:1px solid #d8b05f; background:#fff6e0; border-radius:8px; padding:12px 14px; margin:18px 0; }
+  .error { color:var(--rojo); white-space:pre-line; margin-top:14px; font-weight:600; }
+  #lista { list-style:none; margin:16px 0 0; padding:0; border-top:1px solid var(--linea); }
+  #lista li { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:12px 0; border-bottom:1px solid var(--linea); }
+  .persona { flex:1 1 190px; min-width:0; overflow-wrap:anywhere; }
+  .persona span { display:block; font-size:.9rem; color:var(--suave); font-variant-numeric:tabular-nums; }
+  #lista button, #lista .boton { padding:8px 13px; font-size:.95rem; }
+
+  #participante { text-align:center; }
+  .ruleta { position:relative; width:min(100%,440px); margin:26px auto 22px; }
+  .ruleta canvas { display:block; width:100%; height:auto; border-radius:50%; }
+  .puntero { position:absolute; z-index:1; top:-9px; left:50%; transform:translateX(-50%); border:15px solid transparent; border-top:28px solid var(--tinta); border-bottom:0; }
+  #girar { font-size:1.15rem; padding:13px 38px; }
+  #resultado strong { display:block; font-size:clamp(2rem,9vw,3rem); line-height:1.15; color:var(--rojo); margin:2px 0 12px; overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<main>
+
+<section id="organizador" hidden>
+  <h1>Amigo secreto</h1>
+  <p class="suave">Cargá el grupo, sorteá y mandale a cada uno su link. A nadie le toca su propio nombre y nadie se repite.</p>
+  <div id="avisoLocal" class="aviso" hidden>Esta página está abierta en tu computadora. Los links solo van a funcionar en otros teléfonos si hacés el sorteo desde la página publicada en internet.</div>
+
+  <form id="carga">
+    <label for="grupo">Nombre del grupo</label>
+    <input id="grupo" maxlength="60" placeholder="Familia, oficina, amigos" autocomplete="off">
+    <label for="nota">Dato para todos (opcional)</label>
+    <input id="nota" maxlength="140" placeholder="Regalo hasta $20.000, nos vemos el 24" autocomplete="off">
+    <label for="participantes">Participantes, uno por línea</label>
+    <textarea id="participantes" spellcheck="false" placeholder="Ana, 11 2345 6789&#10;Bruno, 351 234 5678&#10;Carla, +598 91 234 567"></textarea>
+    <p class="suave">Nombre y teléfono con código de área. También podés pegar dos columnas de Excel. Para números de otro país, empezá con +.</p>
+    <div id="error" class="error" role="alert"></div>
+    <div class="acciones"><button type="submit">Sortear</button></div>
+  </form>
+
+  <div id="envios" hidden>
+    <h2 id="tituloEnvios" tabindex="-1"></h2>
+    <p class="suave">El botón abre WhatsApp con el mensaje escrito; solo falta tocar enviar. No abras los links: cada uno muestra a quién le tocó esa persona.</p>
+    <p id="repetidos" class="aviso" hidden></p>
+    <ul id="lista"></ul>
+    <div class="acciones"><button id="borrar" type="button" class="secundario">Borrar y hacer otro sorteo</button></div>
+  </div>
+</section>
+
+<section id="participante" hidden>
+  <h1 id="saludo"></h1>
+  <p id="intro" class="suave"></p>
+  <div class="ruleta"><div class="puntero"></div><canvas id="rueda" width="880" height="880" role="img" aria-label="Ruleta con los nombres del grupo"></canvas></div>
+  <button id="girar" type="button">Girar la ruleta</button>
+  <div id="resultado" aria-live="polite"></div>
+</section>
+
+<section id="invalido" hidden>
+  <h1>Este link está incompleto</h1>
+  <p>Volvé a abrirlo desde el mensaje de WhatsApp o pedile a quien organiza que te lo mande de nuevo.</p>
+</section>
+
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const CLAVE = 'amigo-secreto';
+
+/* ---------- Link personal: los datos van después del #, que nunca se envía al servidor ---------- */
+function codificar(datos) {
+  let s = '';
+  for (const b of new TextEncoder().encode(JSON.stringify(datos))) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodificar(texto) {
+  try {
+    const bin = atob(texto.replace(/-/g, '+').replace(/_/g, '/'));
+    const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    const ok = Array.isArray(d.n) && d.n.every(x => typeof x === 'string') &&
+      typeof d.n[d.y] === 'string' && typeof d.n[d.r] === 'string' && d.y !== d.r;
+    return ok ? d : null;
+  } catch { return null; }
+}
+
+/* ---------- Sorteo ---------- */
+function azar(max) { // entero uniforme en [0, max)
+  const limite = Math.floor(2 ** 32 / max) * max, v = new Uint32Array(1);
+  do crypto.getRandomValues(v); while (v[0] >= limite);
+  return v[0] % max;
+}
+// Mezcla al grupo en una ronda: cada uno le regala al siguiente.
+// Garantiza uno a uno y que a nadie le toque su propio nombre.
+function sortear(cantidad) {
+  const ronda = [...Array(cantidad).keys()];
+  for (let i = cantidad - 1; i > 0; i--) {
+    const j = azar(i + 1);
+    [ronda[i], ronda[j]] = [ronda[j], ronda[i]];
+  }
+  const destino = [];
+  ronda.forEach((p, i) => destino[p] = ronda[(i + 1) % cantidad]);
+  return destino;
+}
+
+/* ---------- Lectura del listado ---------- */
+function normalizarTelefono(texto) { // formato de wa.me; null si no se entiende
+  let n = texto.replace(/\D/g, '');
+  let internacional = texto.trim().startsWith('+');
+  if (n.startsWith('00')) { n = n.slice(2); internacional = true; }
+  if (internacional && !n.startsWith('54')) return n.length >= 8 && n.length <= 15 ? n : null;
+  if (n.startsWith('54') && n.length >= 12) {
+    n = n.slice(2);
+    if (n.startsWith('9')) n = n.slice(1);
+  }
+  n = n.replace(/^0/, '');
+  if (n.length === 12) { // sacar el 15 que va después del código de área
+    const area = (n.startsWith('11') ? [2] : [3, 4]).find(a => n.slice(a, a + 2) === '15');
+    if (area) n = n.slice(0, area) + n.slice(area + 2);
+  }
+  return /^(?!15)[123]\d{9}$/.test(n) ? '549' + n : null;
+}
+function leerListado(texto) {
+  const personas = [], errores = [], vistos = new Set();
+  texto.split(/\r?\n/).forEach((linea, i) => {
+    linea = linea.trim();
+    if (!linea) return;
+    const m = linea.match(/^(.+)[\t,;]\s*([^\t,;]+)$/) || linea.match(/^(.*?[^\d\s(+-])[\s:-]+([+(]?\d[\d\s().-]*)$/);
+    const nombre = m && m[1].replace(/[\s,;:]+$/, '').replace(/\s+/g, ' ').trim();
+    const tel = m && normalizarTelefono(m[2]);
+    if (!nombre) errores.push(`Línea ${i + 1}: falta el nombre o el teléfono (${linea})`);
+    else if (!tel) errores.push(`Línea ${i + 1}: revisá el teléfono de ${nombre}`);
+    else if (vistos.has(nombre.toLowerCase())) errores.push(`Línea ${i + 1}: ${nombre} está repetido. Agregá el apellido para distinguirlos`);
+    else { vistos.add(nombre.toLowerCase()); personas.push({ nombre, tel }); }
+  });
+  if (!errores.length && personas.length < 3) errores.push('Cargá al menos 3 participantes.');
+  return { personas, errores };
+}
+
+/* ---------- Pantalla de quien organiza ---------- */
+function guardar(s) { try { localStorage.setItem(CLAVE, JSON.stringify(s)); return true; } catch { return false; } }
+function recuperar() { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; } }
+
+function linkDe(s, i) {
+  const datos = { g: s.grupo, t: s.nota, n: s.personas.map(p => p.nombre), y: i, r: s.destino[i] };
+  return location.href.split('#')[0] + '#' + codificar(datos);
+}
+function mensajeDe(s, i) {
+  const deGrupo = s.grupo ? ` de ${s.grupo}` : '';
+  return `Hola ${s.personas[i].nombre}, ya está el sorteo del amigo secreto${deGrupo}. Girá la ruleta para ver quién te tocó:\n${linkDe(s, i)}\n\nEs tu link personal, no lo compartas.`;
+}
+function mostrarEnvios(s) {
+  $('carga').hidden = true;
+  $('envios').hidden = false;
+  const contar = () => $('tituloEnvios').textContent =
+    `${s.grupo ? s.grupo + ': ' : ''}${s.personas.filter(p => p.abierto).length} de ${s.personas.length} mensajes abiertos`;
+  contar();
+
+  const tels = s.personas.map(p => p.tel);
+  const comparten = s.personas.filter(p => tels.filter(t => t === p.tel).length > 1).map(p => p.nombre);
+  $('repetidos').hidden = !comparten.length;
+  $('repetidos').textContent = `Comparten el mismo teléfono: ${comparten.join(', ')}. Si es un error, borrá el sorteo y corregilo.`;
+
+  $('lista').replaceChildren(...s.personas.map((p, i) => {
+    const li = document.createElement('li');
+    const datos = document.createElement('div');
+    datos.className = 'persona';
+    const nombre = document.createElement('b'), tel = document.createElement('span');
+    nombre.textContent = p.nombre;
+    datos.append(nombre, tel);
+
+    const enviar = document.createElement('a');
+    enviar.target = '_blank';
+    enviar.rel = 'noopener';
+    enviar.href = `https://wa.me/${p.tel}?text=${encodeURIComponent(mensajeDe(s, i))}`;
+    const pintar = () => {
+      tel.textContent = `+${p.tel}${p.abierto ? ' · mensaje abierto' : ''}`;
+      enviar.className = p.abierto ? 'boton secundario' : 'boton';
+      enviar.textContent = p.abierto ? 'Abrir de nuevo' : 'Enviar por WhatsApp';
+    };
+    pintar();
+    enviar.onclick = () => { p.abierto = true; guardar(s); pintar(); contar(); };
+
+    const copiar = document.createElement('button');
+    copiar.type = 'button';
+    copiar.className = 'secundario';
+    copiar.textContent = 'Copiar link';
+    copiar.onclick = async () => {
+      try { await navigator.clipboard.writeText(linkDe(s, i)); copiar.textContent = 'Copiado'; }
+      catch { copiar.textContent = 'No se pudo copiar'; }
+      setTimeout(() => copiar.textContent = 'Copiar link', 1800);
+    };
+    li.append(datos, enviar, copiar);
+    return li;
+  }));
+}
+function iniciarOrganizador() {
+  $('organizador').hidden = false;
+  $('avisoLocal').hidden = !(location.protocol === 'file:' || /^(localhost|127\.|\[::1\])/.test(location.hostname));
+  const previo = recuperar();
+  if (previo) mostrarEnvios(previo);
+
+  $('carga').onsubmit = e => {
+    e.preventDefault();
+    const { personas, errores } = leerListado($('participantes').value);
+    $('error').textContent = errores.join('\n');
+    if (errores.length) return;
+    const s = { grupo: $('grupo').value.trim(), nota: $('nota').value.trim(), personas, destino: sortear(personas.length) };
+    if (!guardar(s)) {
+      $('error').textContent = 'El navegador no permite guardar el sorteo. Abrí la página en una ventana normal, no privada.';
+      return;
+    }
+    mostrarEnvios(s);
+    $('tituloEnvios').focus();
+  };
+  $('borrar').onclick = () => {
+    if (!confirm('Se borra este sorteo. Los links ya enviados siguen mostrando el resultado anterior, así que vas a tener que mandarlos todos de nuevo. ¿Continuar?')) return;
+    const s = recuperar();
+    localStorage.removeItem(CLAVE);
+    if (s) {
+      $('grupo').value = s.grupo;
+      $('nota').value = s.nota;
+      $('participantes').value = s.personas.map(p => `${p.nombre}, +${p.tel}`).join('\n');
+    }
+    $('envios').hidden = true;
+    $('carga').hidden = false;
+  };
+}
+
+/* ---------- Pantalla de cada participante ---------- */
+function dibujarRueda(nombres) {
+  const c = $('rueda'), x = c.getContext('2d'), R = c.width / 2, paso = 2 * Math.PI / nombres.length;
+  const colores = ['#17594a', '#b8382f', '#e9b44c', '#2f7f93'];
+  const textos = ['#fff', '#fff', '#18322b', '#fff'];
+  x.translate(R, R);
+  nombres.forEach((nombre, i) => {
+    let k = i % 4;
+    if (i === nombres.length - 1 && k === 0) k = 2; // que el último no quede igual al primero
+    const desde = -Math.PI / 2 + i * paso;
+    x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, desde, desde + paso); x.closePath();
+    x.fillStyle = colores[k]; x.fill();
+    x.strokeStyle = '#f4f7f4'; x.lineWidth = 3; x.stroke();
+
+    x.save();
+    x.rotate(desde + paso / 2);
+    x.font = `600 ${Math.max(15, Math.min(40, paso * R * .5))}px system-ui, sans-serif`;
+    x.fillStyle = textos[k]; x.textAlign = 'right'; x.textBaseline = 'middle';
+    let t = nombre;
+    while (t.length > 1 && x.measureText(t === nombre ? t : t + '…').width > R * .7) t = t.slice(0, -1);
+    x.fillText(t === nombre ? t : t + '…', R - 26, 0);
+    x.restore();
+  });
+  x.beginPath(); x.arc(0, 0, 46, 0, 2 * Math.PI); x.fillStyle = '#f4f7f4'; x.fill();
+}
+function iniciarParticipante(d) {
+  $('participante').hidden = false;
+  $('saludo').textContent = `Hola, ${d.n[d.y]}`;
+  $('intro').textContent = `Girá la ruleta para descubrir a tu amigo secreto${d.g ? ' de ' + d.g : ''}.`;
+  dibujarRueda(d.n);
+
+  const paso = 360 / d.n.length;
+  const lento = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ms = lento ? 5500 : 0;
+  let giro = 0;
+  $('girar').onclick = () => {
+    $('girar').disabled = true;
+    $('resultado').replaceChildren();
+    const desvio = (Math.random() - .5) * paso * .7; // no frenar siempre en el centro
+    const final = (((-(d.r + .5) * paso + desvio) % 360) + 360) % 360;
+    giro = (Math.floor(giro / 360) + (lento ? 7 : 1)) * 360 + final;
+    $('rueda').style.transition = `transform ${ms}ms cubic-bezier(.12,.7,.1,1)`;
+    $('rueda').style.transform = `rotate(${giro}deg)`;
+    setTimeout(() => {
+      const texto = document.createElement('p'), nombre = document.createElement('strong'), nota = document.createElement('p');
+      texto.textContent = 'Te tocó';
+      texto.style.margin = '0';
+      nombre.textContent = d.n[d.r];
+      nota.textContent = [d.t, 'Guardá el secreto. Si volvés a abrir el link, sale siempre el mismo nombre.'].filter(Boolean).join(' · ');
+      $('resultado').append(texto, nombre, nota);
+      $('girar').hidden = true;
+      $('resultado').scrollIntoView({ block: 'nearest', behavior: lento ? 'smooth' : 'auto' });
+    }, ms + 150);
+  };
+}
+
+/* ---------- Inicio ---------- */
+addEventListener('hashchange', () => location.reload());
+const codigo = location.hash.slice(1);
+if (!codigo) iniciarOrganizador();
+else {
+  const d = decodificar(codigo);
+  if (d) iniciarParticipante(d); else $('invalido').hidden = false;
+}
+</script>
+</body>
+</html>

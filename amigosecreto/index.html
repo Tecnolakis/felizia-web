@@ -3,9 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Amigo secreto | Felizia</title>
+<title>Amigo secreto online gratis, con ruleta y por WhatsApp | Felizia</title>
+<meta name="description" content="Sorteá el amigo secreto gratis y sin registrarte: cargá el grupo, mandá a cada uno su link por WhatsApp y que la ruleta haga el resto.">
+<link rel="canonical" href="https://www.felizia.com.ar/amigosecreto/">
+<meta name="theme-color" content="#1B3A6F">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="Felizia">
+<meta property="og:title" content="Amigo secreto">
+<meta property="og:description" content="Un sorteo gratis con ruleta, por WhatsApp. Un regalo de Felizia.">
+<meta property="og:url" content="https://www.felizia.com.ar/amigosecreto/">
+<meta property="og:image" content="https://www.felizia.com.ar/amigosecreto/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ruleta de amigo secreto de Felizia">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,6 +50,13 @@
   .luz:nth-of-type(3n) { animation-delay:-.8s; } .luz:nth-of-type(3n+1) { animation-delay:-1.6s; }
   @keyframes titilar { 50% { opacity:.45; } }
   @media (prefers-reduced-motion:reduce) { .luz { animation:none; } }
+  .pie { background:var(--soft); border-top:1px solid var(--line); margin-top:auto; }
+  .pie > div { max-width:760px; margin:0 auto; padding:30px 20px 36px; }
+  .pie h2 { margin:0 0 6px; }
+  .pie .acciones { margin-top:16px; }
+  .privacidad { margin:18px 0 0; font-size:.95rem; }
+  .propio { margin:26px 0 0; }
+  .vista-link .pie { order:3; margin-top:0; }
   .vista-link .banner { order:2; margin-top:auto; } /* al participante primero le mostramos la ruleta */
 
   /* Formulario */
@@ -203,6 +223,7 @@
 
     <div id="error" class="error" role="alert"></div>
     <div class="acciones"><button type="submit" class="principal">Sortear</button></div>
+    <p class="suave privacidad"><b>Tus datos:</b> Felizia no guarda los nombres ni los celulares. El sorteo queda en este navegador, y los nombres del grupo viajan dentro de los links que mandás. La dirección se consulta en Google Maps para mostrar el mapa.</p>
   </form>
 
   <div id="envios" hidden>
@@ -220,6 +241,7 @@
   <div class="ruleta"><div class="puntero"></div><canvas id="rueda" width="880" height="880" role="img" aria-label="Ruleta con los nombres del grupo"></canvas></div>
   <button id="girar" type="button" class="principal">Girar la ruleta</button>
   <div id="resultado" aria-live="polite"></div>
+  <p class="propio"><a href="/amigosecreto/">Armá tu propio amigo secreto, gratis</a></p>
 </section>
 
 <section id="invalido" hidden>
@@ -228,6 +250,17 @@
 </section>
 
 </main>
+
+<footer class="pie">
+  <div>
+    <h2>¿Tenés una empresa?</h2>
+    <p class="suave">En Felizia ayudamos a las PyMEs a ahorrar tiempo con inteligencia artificial simple. La primera charla es sin cargo.</p>
+    <div class="acciones">
+      <a class="boton" href="https://www.felizia.com.ar/">Conocé Felizia</a>
+      <a class="boton secundario" target="_blank" rel="noopener" href="https://wa.me/5493468509019?text=Hola%20Felizia%2C%20los%20conoc%C3%AD%20por%20el%20Amigo%20secreto%20y%20me%20gustar%C3%ADa%20saber%20c%C3%B3mo%20la%20IA%20puede%20ayudar%20a%20mi%20empresa.">Escribinos por WhatsApp</a>
+    </div>
+  </div>
+</footer>
 <script>
 const $ = id => document.getElementById(id);
 const CLAVE = 'amigo-secreto-sorteos', CLAVE_VIEJA = 'amigo-secreto'; // la vieja guardaba un solo sorteo

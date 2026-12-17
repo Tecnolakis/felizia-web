@@ -57,6 +57,12 @@ h2 {
 .btn-ghost:hover { border-color: var(--navy); }
 .btn svg { width: 20px; height: 20px; flex: none; }
 
+/* Franja de Navidad */
+.promo { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 9px 20px; background: var(--navy); color: #fff; text-decoration: none; font-size: .98rem; line-height: 1.35; }
+.promo svg { width: 24px; height: 24px; flex: none; }
+.promo b { text-decoration: underline; text-underline-offset: 3px; }
+.promo:hover { background: var(--navy-dark); }
+
 /* Header */
 header {
   position: sticky; top: 0; z-index: 20;

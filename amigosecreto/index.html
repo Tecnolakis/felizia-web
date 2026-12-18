@@ -224,11 +224,11 @@
       <p class="suave" id="estadoImportar" role="status">Para importar, subí un Excel con dos columnas: Nombre y Nro. de celular.</p>
     </fieldset>
 
-    <label class="palanca permiso"><input id="permiso" type="checkbox" role="switch"><span>Acepto que Felizia guarde mi nombre y mi celular, solo para saber quién usa la herramienta. <span class="opcional">(opcional)</span></span></label>
+    <label class="palanca permiso"><input id="permiso" type="checkbox" role="switch" checked><span>Acepto que Felizia guarde mi nombre y mi celular, solo para saber quién usa la herramienta. <span class="opcional">(opcional, podés apagarla)</span></span></label>
 
     <div id="error" class="error" role="alert"></div>
     <div class="acciones"><button type="submit" class="principal">Sortear</button></div>
-    <p class="suave privacidad"><b>Tus datos:</b> Felizia no guarda los nombres ni los celulares de los participantes. Los de quien organiza, solo si activa la palanca, y no se usan para ningún otro fin; para borrarlos, escribí a <a href="mailto:prago@felizia.com.ar">prago@felizia.com.ar</a>. De cada sorteo se registra, sin nombres, la fecha y la cantidad de participantes. El sorteo queda en este navegador, y los nombres del grupo, junto con el celular de quien organiza, viajan dentro de los links que mandás. La dirección se consulta en Google Maps para mostrar el mapa.</p>
+    <p class="suave privacidad"><b>Tus datos:</b> Felizia no guarda los nombres ni los celulares de los participantes. Los de quien organiza, solo si deja encendida la palanca, y no se usan para ningún otro fin; para borrarlos, escribí a <a href="mailto:prago@felizia.com.ar">prago@felizia.com.ar</a>. De cada sorteo se registra, sin nombres, la fecha y la cantidad de participantes. El sorteo queda en este navegador, y los nombres del grupo, junto con el celular de quien organiza, viajan dentro de los links que mandás. La dirección se consulta en Google Maps para mostrar el mapa.</p>
   </form>
 
   <div id="envios" hidden>
@@ -600,7 +600,7 @@ function mostrarSorteos() {
 function abrirFormulario(s) {
   const seguirBorrador = !s && borrador;
   editando = s;
-  $('permiso').checked = false; // el permiso se pide cada vez
+  $('permiso').checked = true; // vuelve a encendida en cada sorteo
   if (!seguirBorrador) {
     const admin = s ? s.admin : sorteos().find(x => x.admin)?.admin; // quien organiza suele ser la misma persona
     $('grupo').value = s?.grupo || '';
@@ -726,7 +726,7 @@ function iniciarOrganizador() {
       return;
     }
     registrar(s, !!editando, $('permiso').checked);
-    $('permiso').checked = false;
+    $('permiso').checked = true;
     borrador = false;
     mostrarEnvios(s);
     $('tituloEnvios').focus();
